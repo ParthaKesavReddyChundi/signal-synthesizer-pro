@@ -49,18 +49,6 @@ export default function WaveformPlot({ data, title, color, xLabel = "Time (µs)"
             label={{ value: 'Amplitude', angle: -90, position: 'insideLeft', offset: 10, fontSize: 10, fill: 'hsl(230, 15%, 55%)' }}
             stroke="hsl(230, 25%, 20%)"
           />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: 'hsl(230, 30%, 12%)',
-              border: '1px solid hsl(230, 25%, 20%)',
-              borderRadius: '6px',
-              fontSize: 11,
-              color: 'hsl(190, 100%, 50%)',
-              fontFamily: 'JetBrains Mono, monospace',
-            }}
-            formatter={(value: number) => [value.toFixed(4), 'Amplitude']}
-            labelFormatter={(label: number) => `t = ${label.toFixed(3)} µs`}
-          />
           <Line
             type="linear"
             dataKey="amplitude"

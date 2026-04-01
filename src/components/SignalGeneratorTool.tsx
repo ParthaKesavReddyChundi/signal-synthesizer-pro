@@ -158,10 +158,6 @@ export default function SignalGeneratorTool() {
           <Slider min={0.5} max={1000} step={0.5} value={[priUs]} onValueChange={([v]) => setPriUs(v)} />
         </ControlGroup>
 
-        <div className="instrument-panel rounded-lg p-3 flex items-center justify-between">
-          <Label className="text-primary text-xs font-bold uppercase tracking-wider">Frequency Domain</Label>
-          <Switch checked={showFFT} onCheckedChange={setShowFFT} />
-        </div>
 
         <div className="flex gap-2 pt-2">
           <Button variant="destructive" size="sm" className="flex-1 gap-1" onClick={() => exportCSV(timePlotData)}>
