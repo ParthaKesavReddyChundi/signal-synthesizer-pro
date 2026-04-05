@@ -33,7 +33,7 @@ const Index = () => {
           <RadarEchoTool />
         </TabsContent>
         <TabsContent value="signal" className="flex-1 px-4 pb-4 pt-3 min-h-0">
-          <SignalGeneratorTool />
+          <XBandSignalGenerator />
         </TabsContent>
       </Tabs>
     </div>
