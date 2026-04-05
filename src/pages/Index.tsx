@@ -2,7 +2,7 @@ import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Radio, Waves } from 'lucide-react';
 import RadarEchoTool from '@/components/RadarEchoTool';
-import SignalGeneratorTool from '@/components/SignalGeneratorTool';
+import XBandSignalGenerator from '@/components/XBandSignalGenerator';
 
 const Index = () => {
   return (
@@ -25,7 +25,7 @@ const Index = () => {
           </TabsTrigger>
           <TabsTrigger value="signal" className="gap-2 data-[state=active]:bg-secondary data-[state=active]:text-primary font-bold">
             <Waves className="w-4 h-4" />
-            Signal Generator
+            X-Band Signal Generator
           </TabsTrigger>
         </TabsList>
 
@@ -33,7 +33,7 @@ const Index = () => {
           <RadarEchoTool />
         </TabsContent>
         <TabsContent value="signal" className="flex-1 px-4 pb-4 pt-3 min-h-0">
-          <SignalGeneratorTool />
+          <XBandSignalGenerator />
         </TabsContent>
       </Tabs>
     </div>
