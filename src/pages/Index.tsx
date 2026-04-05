@@ -25,7 +25,7 @@ const Index = () => {
           </TabsTrigger>
           <TabsTrigger value="signal" className="gap-2 data-[state=active]:bg-secondary data-[state=active]:text-primary font-bold">
             <Waves className="w-4 h-4" />
-            Signal Generator
+            X-Band Signal Generator
           </TabsTrigger>
         </TabsList>
 
