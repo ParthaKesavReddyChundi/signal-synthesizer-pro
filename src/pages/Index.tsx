@@ -2,7 +2,7 @@ import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Radio, Waves } from 'lucide-react';
 import RadarEchoTool from '@/components/RadarEchoTool';
-import SignalGeneratorTool from '@/components/SignalGeneratorTool';
+import XBandSignalGenerator from '@/components/XBandSignalGenerator';
 
 const Index = () => {
   return (
