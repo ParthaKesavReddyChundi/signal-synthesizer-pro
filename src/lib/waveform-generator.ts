@@ -33,12 +33,12 @@ export interface WaveformParams {
 
 function generateCW(duration: number, sampleRate: number, frequency: number): WaveformData {
   const numSamples = Math.floor(duration * sampleRate);
-  const time: number[] = [];
-  const signal: number[] = [];
+  const time: number[] = new Array(numSamples);
+  const signal: number[] = new Array(numSamples);
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    time.push(t);
-    signal.push(Math.sin(2 * Math.PI * frequency * t));
+    time[i] = t;
+    signal[i] = Math.sin(2 * Math.PI * frequency * t);
   }
   return { time, signal };
 }
@@ -48,15 +48,14 @@ function generatePulsedRF(
   pri: number, pulseWidth: number
 ): WaveformData {
   const numSamples = Math.floor(duration * sampleRate);
-  const time: number[] = [];
-  const signal: number[] = [];
+  const time: number[] = new Array(numSamples);
+  const signal: number[] = new Array(numSamples);
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    time.push(t);
+    time[i] = t;
     const carrier = Math.sin(2 * Math.PI * frequency * t);
     const posInPri = t % pri;
-    const envelope = posInPri < pulseWidth ? 1.0 : 0.0;
-    signal.push(carrier * envelope);
+    signal[i] = posInPri < pulseWidth ? carrier : 0;
   }
   return { time, signal };
 }
@@ -65,14 +64,14 @@ function generateLFM(
   duration: number, sampleRate: number, fStart: number, bandwidth: number
 ): WaveformData {
   const numSamples = Math.floor(duration * sampleRate);
-  const time: number[] = [];
-  const signal: number[] = [];
+  const time: number[] = new Array(numSamples);
+  const signal: number[] = new Array(numSamples);
   const chirpRate = bandwidth / duration;
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    time.push(t);
+    time[i] = t;
     const phase = 2 * Math.PI * (fStart * t + 0.5 * chirpRate * t * t);
-    signal.push(Math.sin(phase));
+    signal[i] = Math.sin(phase);
   }
   return { time, signal };
 }
@@ -82,17 +81,21 @@ function generatePulsedLFM(
   bandwidth: number, pri: number, pulseWidth: number
 ): WaveformData {
   const numSamples = Math.floor(duration * sampleRate);
-  const time: number[] = [];
-  const signal: number[] = [];
-  const chirpRate = bandwidth / duration;
+  const time: number[] = new Array(numSamples);
+  const signal: number[] = new Array(numSamples);
+  // Chirp restarts inside each pulse window so every burst shows a fresh chirp.
+  const chirpRate = bandwidth / pulseWidth;
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    time.push(t);
-    const phase = 2 * Math.PI * (fStart * t + 0.5 * chirpRate * t * t);
-    const chirpVal = Math.sin(phase);
+    time[i] = t;
     const posInPri = t % pri;
-    const envelope = posInPri < pulseWidth ? 1.0 : 0.0;
-    signal.push(chirpVal * envelope);
+    if (posInPri < pulseWidth) {
+      const tau = posInPri; // local time within pulse
+      const phase = 2 * Math.PI * (fStart * tau + 0.5 * chirpRate * tau * tau);
+      signal[i] = Math.sin(phase);
+    } else {
+      signal[i] = 0;
+    }
   }
   return { time, signal };
 }
@@ -100,28 +103,23 @@ function generatePulsedLFM(
 function generatePolyPhaseCoded(
   duration: number, sampleRate: number, frequency: number, numCodes: number = 16
 ): WaveformData {
-  let M = Math.floor(Math.sqrt(numCodes));
-  if (M < 2) M = 2;
-  numCodes = M * M;
-
-  // Frank code phases
-  const phases: number[] = [];
-  for (let i = 0; i < M; i++) {
-    for (let j = 0; j < M; j++) {
-      phases.push((2 * Math.PI * i * j) / M);
-    }
+  // P4 polyphase code — produces clearly visible phase discontinuities.
+  if (numCodes < 4) numCodes = 4;
+  const phases: number[] = new Array(numCodes);
+  for (let k = 0; k < numCodes; k++) {
+    phases[k] = (Math.PI * k * k) / numCodes - Math.PI * k;
   }
 
   const numSamples = Math.floor(duration * sampleRate);
   const samplesPerCode = Math.max(1, Math.floor(numSamples / numCodes));
-  const time: number[] = [];
-  const signal: number[] = [];
+  const time: number[] = new Array(numSamples);
+  const signal: number[] = new Array(numSamples);
 
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    time.push(t);
+    time[i] = t;
     const codeIdx = Math.min(Math.floor(i / samplesPerCode), numCodes - 1);
-    signal.push(Math.sin(2 * Math.PI * frequency * t + phases[codeIdx]));
+    signal[i] = Math.sin(2 * Math.PI * frequency * t + phases[codeIdx]);
   }
   return { time, signal };
 }
@@ -131,12 +129,11 @@ function generatePulseTrain(
   pri: number, pulseWidth: number, numPulses: number = 8
 ): WaveformData {
   const numSamples = Math.floor(duration * sampleRate);
-  const time: number[] = [];
-  const signal: number[] = [];
+  const time: number[] = new Array(numSamples);
+  const signal: number[] = new Array(numSamples);
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    time.push(t);
-    const carrier = Math.sin(2 * Math.PI * frequency * t);
+    time[i] = t;
     let envelope = 0;
     for (let p = 0; p < numPulses; p++) {
       const ps = p * pri;
@@ -145,7 +142,7 @@ function generatePulseTrain(
         break;
       }
     }
-    signal.push(carrier * envelope);
+    signal[i] = envelope * Math.sin(2 * Math.PI * frequency * t);
   }
   return { time, signal };
 }
@@ -177,7 +174,6 @@ export function generateWaveform(params: WaveformParams): WaveformData {
 
 /**
  * Compute simple FFT magnitude spectrum (DFT-based, for display purposes).
- * Returns frequency bins (Hz) and magnitude in dB.
  */
 export function computeFFT(signal: number[], sampleRate: number): { freqs: number[]; magnitudeDb: number[] } {
   const N = signal.length;

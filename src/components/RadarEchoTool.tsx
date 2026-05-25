@@ -25,26 +25,31 @@ export default function RadarEchoTool() {
 
   const computedData = useMemo(() => {
     const pri = priUs * 1e-6;
-    const pulseWidth = pri * 0.1;
+    const pulseWidth = pri * 0.3;
     const freqHz = freqGHz * 1e9;
     const visFreq = freqGHz * 1e3;
+    const timeDelay = computeTimeDelay(rangeM);
+
+    // Duration: enough PRIs to show pulse structure AND the delayed echo.
+    const duration = Math.max(pri * 3, 2 * timeDelay + 1.5 * pri);
     let sampleRate = visFreq * 20;
-    const duration = pri * 3;
 
     if (duration <= 0 || sampleRate <= 0) return null;
     if (duration * sampleRate > MAX_SAMPLES) {
       sampleRate = MAX_SAMPLES / duration;
     }
 
-    const visBw = visFreq * 0.5;
+    // Big visualization bandwidth so chirps are visibly compressing/expanding.
+    const visBw = visFreq * 4;
+    const numPulses = Math.max(2, Math.floor(duration / pri));
     const wfData = generateWaveform({
       waveformType, frequency: visFreq, sampleRate, duration,
       bandwidth: visBw, pri, pulseWidth,
+      numCodes: 12, numPulses,
     });
 
-    const timeDelay = computeTimeDelay(rangeM);
     const rcsFactor = computeRcsFactor(rcsDbsm, rangeM);
-    const visDelay = Math.min(timeDelay, duration * 0.3);
+    const visDelay = Math.min(timeDelay, duration * 0.5);
     const echoSignal = applyEchoEffects(wfData.time, wfData.signal, visDelay, dopplerHz, rcsFactor, sampleRate);
 
     const prf = computePRF(pri);

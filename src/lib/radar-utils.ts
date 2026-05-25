@@ -17,7 +17,7 @@ export function computeRcsFactor(rcsDbsm: number, rangeM: number): number {
   const rcsLinear = Math.pow(10, rcsDbsm / 10);
   if (rangeM <= 0) return 0;
   const factor = Math.sqrt(rcsLinear) / (rangeM * rangeM);
-  return Math.min(factor * 1e6, 1.0);
+  return Math.min(Math.max(factor * 1e6, 0.05), 1.0);
 }
 
 export function computePRF(pri: number): number {
@@ -34,31 +34,30 @@ export function computeUnambiguousRange(pri: number): number {
   return (C * pri) / 2;
 }
 
+/**
+ * Echo = delayed, attenuated replica of TX signal.
+ * Doppler (if any) is applied as a small phase drift only — it must NOT
+ * reshape the envelope, chirp, or phase-code structure.
+ *
+ *   r(t) = A · s(t − τ) · cos(2π f_D (t − τ))
+ */
 export function applyEchoEffects(
   time: number[], signal: number[],
   timeDelay: number, dopplerHz: number,
   rcsFactor: number, sampleRate: number
 ): number[] {
-  const delaySamples = Math.floor(timeDelay * sampleRate);
-  const echo = new Array(signal.length).fill(0);
+  const N = signal.length;
+  const delaySamples = Math.round(timeDelay * sampleRate);
+  const echo = new Array(N).fill(0);
 
-  if (delaySamples < signal.length) {
-    const remaining = signal.length - delaySamples;
-    for (let i = 0; i < remaining; i++) {
-      echo[i + delaySamples] = signal[i];
+  for (let i = delaySamples; i < N; i++) {
+    const src = i - delaySamples;
+    let v = signal[src] * rcsFactor;
+    if (dopplerHz !== 0) {
+      // Phase drift only — no envelope beating.
+      v *= Math.cos(2 * Math.PI * dopplerHz * (time[i] - timeDelay));
     }
-  }
-
-  // RCS attenuation
-  for (let i = 0; i < echo.length; i++) {
-    echo[i] *= rcsFactor;
-  }
-
-  // Doppler shift
-  if (dopplerHz !== 0) {
-    for (let i = 0; i < echo.length; i++) {
-      echo[i] *= Math.cos(2 * Math.PI * dopplerHz * time[i]);
-    }
+    echo[i] = v;
   }
 
   return echo;
