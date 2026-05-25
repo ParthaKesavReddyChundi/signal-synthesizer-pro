@@ -1,17 +1,33 @@
-## Plan: Equalize Echo Amplitude to TX Amplitude
+# Add Hardcoded Login System
 
-### Problem
-The echo waveform is scaled down by `rcsFactor`, making its peak ≈ ±0.1 while TX peaks at ±1. For presentation and faculty verification, TX and Echo must have identical amplitude — the only visible difference should be the time delay.
+Add a client-side authentication layer in front of the existing Radar app. No backend — credentials are hardcoded (`admin` / `admin123`) and session is tracked in `localStorage`. Structure is modular so a real API/DB can replace the check later.
 
-### Change
-In `src/components/RadarEchoTool.tsx`, pass `rcsFactor = 1.0` to `applyEchoEffects()` for the **displayed echo signal**.
+## Files to create
 
-- Keep the real `rcsFactor` calculation alive in `useMemo` so it can still be shown in metrics if needed (it is already surfaced in the status panel as part of the computed data).
-- Do not modify `applyEchoEffects` itself — the function remains a generic delayed replica with scalar attenuation.
-- Do not modify Tool 2, theme, layout, or export behavior.
+- `src/context/AuthContext.tsx` — `AuthProvider` + `useAuth()` hook. State: `isAuthenticated`, `user`. Methods: `login(userId, password)` (returns `{ ok, error }`), `logout()`. Reads/writes `localStorage` keys `loggedIn` and `userId`. Validates against a single `verifyCredentials()` function (the only place to swap in API logic later).
+- `src/components/ProtectedRoute.tsx` — Wraps children; if `!isAuthenticated`, `<Navigate to="/login" replace />`.
+- `src/pages/Login.tsx` — Full-screen login page using existing dark/cyan radar theme (`instrument-panel`, `glow-text`, `glow-border`, `font-mono`, primary cyan). Centered card with header matching the app header style.
+- `src/components/LoginForm.tsx` — Controlled form: User ID input, Password input with Eye/EyeOff show-hide toggle (lucide-react), Login button, inline error "Invalid User ID or Password" on failure. On success, navigates to `/`.
 
-### Files
-- `src/components/RadarEchoTool.tsx` — one-line change: replace `rcsFactor` with `1.0` in the `applyEchoEffects` call.
+## Files to modify
 
-### Expected Result
-TX peak ≈ ±1, Echo peak ≈ ±1. Waveforms are identical in shape and height, shifted only by time delay.
+- `src/App.tsx` — Wrap `Routes` in `<AuthProvider>`. Add `/login` route (public). Wrap `/` route element with `<ProtectedRoute>`.
+- `src/pages/Index.tsx` — Add a Logout button in the header (top-right area, next to the `v1.0` version chip). Uses `useAuth().logout()` then navigates to `/login`. Icon: `LogOut` from lucide-react, styled as ghost/outline button matching the existing instrument-panel aesthetic.
+
+## Behavior
+
+```text
+visit /             → not logged in → redirect /login
+submit valid creds  → store loggedIn=true, navigate /
+submit invalid      → show "Invalid User ID or Password"
+refresh on /        → AuthProvider reads localStorage → stays logged in
+click Logout        → clear localStorage → redirect /login
+visit /login logged-in → redirect /
+```
+
+## Technical notes
+
+- Auth state initialized synchronously from `localStorage` so `ProtectedRoute` doesn't flash a redirect on first render.
+- `verifyCredentials` is an async function returning `Promise<boolean>` even though current impl is sync — keeps the call site ready for a future `fetch` swap.
+- No changes to Tool 1 (Radar), Tool 2 (Signal Generator), `radar-utils.ts`, or `waveform-generator.ts`.
+- Theme tokens only — no hardcoded colors. Reuses `instrument-panel`, `glow-text`, `glow-border`, `text-primary`, `bg-background`, `font-mono`.
