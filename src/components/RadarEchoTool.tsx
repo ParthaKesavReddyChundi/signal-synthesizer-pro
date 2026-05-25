@@ -48,9 +48,8 @@ export default function RadarEchoTool() {
       numCodes: 12, numPulses,
     });
 
-    const timeDelay = computeTimeDelay(rangeM);
     const rcsFactor = computeRcsFactor(rcsDbsm, rangeM);
-    const visDelay = Math.min(timeDelay, duration * 0.3);
+    const visDelay = Math.min(timeDelay, duration * 0.5);
     const echoSignal = applyEchoEffects(wfData.time, wfData.signal, visDelay, dopplerHz, rcsFactor, sampleRate);
 
     const prf = computePRF(pri);
