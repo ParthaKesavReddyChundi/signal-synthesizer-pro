@@ -35,29 +35,26 @@ export function computeUnambiguousRange(pri: number): number {
 }
 
 /**
- * Echo = delayed, attenuated replica of TX signal.
- * Doppler (if any) is applied as a small phase drift only — it must NOT
- * reshape the envelope, chirp, or phase-code structure.
+ * Echo = pure delayed, attenuated replica of TX signal.
  *
- *   r(t) = A · s(t − τ) · cos(2π f_D (t − τ))
+ *   r(t) = A · s(t − τ)
+ *
+ * No Doppler amplitude modulation, no envelope multiplication, no mixing.
+ * Doppler would reshape the envelope of an already-generated real-valued
+ * waveform, so it is intentionally NOT applied to the echo. Doppler is
+ * surfaced to the UI only as a velocity metric.
  */
 export function applyEchoEffects(
-  time: number[], signal: number[],
-  timeDelay: number, dopplerHz: number,
+  _time: number[], signal: number[],
+  timeDelay: number, _dopplerHz: number,
   rcsFactor: number, sampleRate: number
 ): number[] {
   const N = signal.length;
-  const delaySamples = Math.round(timeDelay * sampleRate);
+  const delaySamples = Math.max(0, Math.round(timeDelay * sampleRate));
   const echo = new Array(N).fill(0);
 
   for (let i = delaySamples; i < N; i++) {
-    const src = i - delaySamples;
-    let v = signal[src] * rcsFactor;
-    if (dopplerHz !== 0) {
-      // Phase drift only — no envelope beating.
-      v *= Math.cos(2 * Math.PI * dopplerHz * (time[i] - timeDelay));
-    }
-    echo[i] = v;
+    echo[i] = signal[i - delaySamples] * rcsFactor;
   }
 
   return echo;
