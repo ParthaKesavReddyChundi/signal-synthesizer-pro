@@ -50,7 +50,9 @@ export default function RadarEchoTool() {
 
     const rcsFactor = computeRcsFactor(rcsDbsm, rangeM);
     const visDelay = Math.min(timeDelay, duration * 0.5);
-    const echoSignal = applyEchoEffects(wfData.time, wfData.signal, visDelay, dopplerHz, rcsFactor, sampleRate);
+    // Display: echo at same amplitude as TX (no RCS attenuation in waveform).
+    // rcsFactor is retained above for metrics only.
+    const echoSignal = applyEchoEffects(wfData.time, wfData.signal, visDelay, dopplerHz, 1.0, sampleRate);
 
     const prf = computePRF(pri);
     const dutyCycle = computeDutyCycle(pulseWidth, pri);
