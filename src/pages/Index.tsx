@@ -1,10 +1,21 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Radio, Waves } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Radio, Waves, LogOut } from 'lucide-react';
 import RadarEchoTool from '@/components/RadarEchoTool';
 import XBandSignalGenerator from '@/components/XBandSignalGenerator';
+import { useAuth } from '@/context/AuthContext';
 
 const Index = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       {/* Header */}
@@ -13,7 +24,23 @@ const Index = () => {
         <h1 className="text-base font-bold text-foreground tracking-wide">
           Radar & Signal <span className="text-primary glow-text">Waveform Generator</span>
         </h1>
-        <div className="ml-auto text-xs text-muted-foreground font-mono">v1.0</div>
+        <div className="ml-auto flex items-center gap-3">
+          {user && (
+            <span className="text-xs text-muted-foreground font-mono hidden sm:inline">
+              USER: <span className="text-primary">{user}</span>
+            </span>
+          )}
+          <span className="text-xs text-muted-foreground font-mono">v1.0</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLogout}
+            className="h-7 px-2 text-xs font-mono border-border hover:border-primary hover:text-primary"
+          >
+            <LogOut className="w-3 h-3" />
+            LOGOUT
+          </Button>
+        </div>
       </header>
 
       {/* Main Content */}
